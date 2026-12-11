@@ -39,12 +39,12 @@ def swap(data, recovery, restore=None):
     previous = recovery / f"data-{uuid4().hex}"
     # A distinct lock beside the directory survives the rename on Windows.
     with maintenance_lock(data):
-        if not current.healthy(current.db):
+        if not current.healthy(current.db, full=True):
             raise ValueError("Active database failed integrity verification")
         if restore:
             restore = checked_path(restore)
             snapshot = Library(restore)
-            if restore.parent != recovery or not snapshot.healthy(snapshot.db):
+            if restore.parent != recovery or not snapshot.healthy(snapshot.db, full=True):
                 raise ValueError("Choose a verified archive directly under the recovery directory")
         data.rename(previous)
         try:
@@ -54,7 +54,7 @@ def swap(data, recovery, restore=None):
                 fresh = Library(data)
                 try:
                     fresh.initialize()
-                    if not fresh.healthy(fresh.db):
+                    if not fresh.healthy(fresh.db, full=True):
                         raise RuntimeError("Fresh database failed verification")
                     with fresh.connect() as db:
                         if db.execute("SELECT count(*) FROM resources").fetchone()[0]:

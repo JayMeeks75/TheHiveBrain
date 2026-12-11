@@ -48,7 +48,9 @@ def test_second_backup_recovers_corrupt_database(tmp_path):
     app = app_at(tmp_path)
     with TestClient(app) as client:
         resource = client.post("/api/notes", data={"title": "Backup", "body": "Restorable data"}).json()
+        app.state.library.backup()
         assert app.state.library.process_one()
+        app.state.library.backup()
     (tmp_path / "hive.sqlite3").write_bytes(b"damaged primary")
     (tmp_path / "backup-1.sqlite3").write_bytes(b"damaged latest")
     restarted = app_at(tmp_path)
@@ -91,3 +93,9 @@ def test_cross_origin_write_is_blocked(tmp_path):
         response = client.post("/api/notes", headers={"Origin": "https://example.org"},
                                data={"title": "A", "body": "B"})
         assert response.status_code == 403
+def test_chunked_request_is_bounded(tmp_path, monkeypatch):
+    monkeypatch.setenv("HIVE_MAX_BATCH_BYTES", "128")
+    with TestClient(app_at(tmp_path)) as client:
+        payload = iter((b'{"unused":"', b'x' * (2 * 1024 * 1024 + 129), b'"}'))
+        result = client.post("/api/sources", content=payload, headers={"Content-Type": "application/json"})
+        assert result.status_code == 413

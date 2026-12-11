@@ -1,4 +1,4 @@
-﻿import io
+import io
 import subprocess
 from zipfile import ZipFile
 
@@ -39,12 +39,16 @@ def test_folder_scan_controls_restart_provenance_and_watch(tmp_path):
             db.execute("UPDATE scans SET status='scanning' WHERE id=?", (first,))
     with TestClient(create_app(data, run_worker=False)) as client:
         assert client.app.state.sources.tick()
+        while client.app.state.sources.deliver():
+            pass
         resource = client.get("/api/resources").json()[0]
         assert client.get(f"/api/resources/{resource['id']}").json()["provenance"][0]["path"] == "nested/notes.txt"
         (folder / "new.txt").write_text("New content")
         with client.app.state.library.connect() as db:
             db.execute("UPDATE sources SET next_scan=0")
         assert client.app.state.sources.tick()
+        while client.app.state.sources.deliver():
+            pass
         assert client.get("/api/scans").json()[0]["duplicates"] == 1
         assert original.read_bytes() == b"Original content"
 
@@ -75,13 +79,15 @@ def test_local_git_reads_committed_content(tmp_path):
     with TestClient(create_app(tmp_path / "data", run_worker=False)) as client:
         client.post("/api/sources", json=[{"kind": "git", "location": str(repo)}])
         assert client.app.state.sources.tick()
+        while client.app.state.sources.deliver():
+            pass
         with client.app.state.library.connect() as db:
             assert db.execute("SELECT payload FROM resources").fetchone()[0] == b"Committed version"
         assert file.read_text() == "Working tree version"
 
 
 def test_network_failure_retries_and_quarantines(tmp_path, monkeypatch):
-    def offline(*args):
+    def offline(*args, **kwargs):
         raise OSError("network unavailable")
 
     monkeypatch.setattr("source_network.public_get", offline)
@@ -93,3 +99,20 @@ def test_network_failure_retries_and_quarantines(tmp_path, monkeypatch):
                 db.execute("UPDATE scans SET retry_at=0")
         assert client.get("/api/scans").json()[0]["status"] == "failed"
         assert client.post(f"/api/scans/{scan['scan_id']}/retry").json()["status"] == "queued"
+def test_github_adapter_routes_bounded_zip(tmp_path, monkeypatch):
+    data = zip_data([("repo-main/docs/index.md", b"GitHub documentation"), ("repo-main/LICENSE", b"MIT license")])
+    def fetch(url, limit):
+        assert url == "https://codeload.github.com/example/project/zip/HEAD"
+        assert len(data) < limit
+        return url, "application/zip", data
+    monkeypatch.setattr("source_network.public_get", fetch)
+    app = create_app(tmp_path / "data", run_worker=False)
+    with TestClient(app) as client:
+        scan = client.post("/api/sources", json=[{"kind": "github", "location": "https://github.com/example/project"}]).json()[0]
+        assert app.state.sources.tick()
+        assert app.state.sources.deliver()
+        assert app.state.sources.deliver()
+        detail = client.get(f"/api/scans/{scan['scan_id']}").json()
+        assert {item["item_key"] for item in detail["resources"]} == {
+            "repo-main/docs/index.md", "repo-main/LICENSE",
+        }

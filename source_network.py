@@ -6,15 +6,26 @@ from pathlib import PurePosixPath
 import socket
 import ssl
 import subprocess
-from time import monotonic
+import threading
+from time import monotonic, sleep
 from urllib.parse import urljoin, urlsplit
 
 from storage import IntakeError
 
 
-def public_get(url, limit):
-    deadline = monotonic() + 30
+_rate_lock = threading.Lock()
+_last_request = 0.0
+
+
+def public_get(url, limit, validate=None):
+    global _last_request
     for _ in range(5):
+        if validate:
+            validate(url)
+        with _rate_lock:
+            sleep(max(0, 1 - (monotonic() - _last_request)))
+            _last_request = monotonic()
+        deadline = monotonic() + 15
         parsed = urlsplit(url)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
             raise IntakeError(400, "Expected a public HTTP(S) URL")
@@ -23,7 +34,8 @@ def public_get(url, limit):
         if port != (443 if secure else 80):
             raise IntakeError(400, "Only standard HTTP(S) ports are supported")
         addresses = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
-        if not addresses or any(not ipaddress.ip_address(address[4][0]).is_global for address in addresses):
+        ips = [ipaddress.ip_address(address[4][0]) for address in addresses]
+        if not ips or any(not ip.is_global or ip.is_multicast or ip.is_reserved for ip in ips):
             raise IntakeError(400, "Website addresses must resolve to public IP addresses")
         ip = addresses[0][4][0]
         timeout = max(0.1, min(5, deadline - monotonic()))
@@ -53,6 +65,10 @@ def public_get(url, limit):
                 url = urljoin(url, location)
                 continue
             if response.status != 200:
+                if response.status == 404:
+                    raise FileNotFoundError("HTTP status 404")
+                if response.status in {401, 403}:
+                    raise IntakeError(403, "Source denied access")
                 raise OSError(f"HTTP status {response.status}")
             content = bytearray()
             while len(content) <= limit:
@@ -68,22 +84,40 @@ def public_get(url, limit):
     raise IntakeError(400, "Too many redirects")
 
 
+def remote_name(url, mime):
+    suffixes = {"text/html": ".html", "text/plain": ".txt", "text/markdown": ".md",
+                "application/pdf": ".pdf", "application/json": ".json", "text/csv": ".csv"}
+    if mime not in suffixes:
+        raise IntakeError(415, f"Unsupported website content type: {mime}")
+    stem = PurePosixPath(urlsplit(url).path).stem or urlsplit(url).hostname
+    return stem[:230] + suffixes[mime]
+
+
 def git_bytes(location, arguments, limit, exact=False):
     env = {key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}
     env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_OPTIONAL_LOCKS="0",
                GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0")
     # Git commands only inspect the committed tree and read blobs by object ID.
-    output = subprocess.run(
+    with subprocess.Popen(
         ["git", "--no-pager", "-c", "core.hooksPath=" + os.devnull,
          "-c", "protocol.allow=never", "-C", location, *arguments],
         env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        timeout=15, check=False,
-    )
-    if output.returncode:
-        raise OSError("Git could not read the committed source")
-    if len(output.stdout) > limit or (exact and len(output.stdout) != limit):
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    ) as process:
+        timer = threading.Timer(15, process.kill)
+        timer.start()
+        try:
+            output = process.stdout.read(limit + 1)
+            if len(output) > limit:
+                process.kill()
+                raise IntakeError(413, "Git output exceeds the expected size")
+            if process.wait():
+                raise OSError("Git could not read the committed source")
+        finally:
+            timer.cancel()
+    if exact and len(output) != limit:
         raise IntakeError(413, "Git output exceeds the expected size")
-    return output.stdout
+    return output
 
 
 def network_items(source, limits):
@@ -120,10 +154,6 @@ def network_items(source, limits):
         except BadZipFile as exc:
             raise IntakeError(400, "GitHub returned an invalid ZIP") from exc
     else:
-        url, mime, data = public_get(location, limits["file"])
-        suffixes = {"text/html": ".html", "text/plain": ".txt", "text/markdown": ".md",
-                    "application/pdf": ".pdf", "application/json": ".json", "text/csv": ".csv"}
-        if mime not in suffixes:
-            raise IntakeError(415, f"Unsupported website content type: {mime}")
-        stem = PurePosixPath(urlsplit(url).path).stem or urlsplit(url).hostname
-        yield stem + suffixes[mime], lambda: data
+        from scraper_adapters import approved_fetch
+        url, mime, data = approved_fetch(location, limits["file"])
+        yield remote_name(url, mime), lambda: data

@@ -50,7 +50,9 @@ class RecoveryTests(unittest.TestCase):
 
     def test_recovers_from_second_backup_after_two_failures(self):
         resource = self.library.submit("snapshot.txt", b"Restore this file")["id"]
+        self.library.backup()
         self.assertTrue(self.library.process_one())
+        self.library.backup()
         self.library.db.write_bytes(b"corrupt database")
         (self.root / "backup-1.sqlite3").write_bytes(b"corrupt backup")
         self.library = self.open_library()
@@ -76,6 +78,7 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(categorize("guide.txt", "Python database API"), ("Technology", "Local rules"))
 
     def test_all_corrupt_copies_are_preserved(self):
+        self.library.backup()
         paths = [self.library.db, self.root / "backup-1.sqlite3", self.root / "backup-2.sqlite3"]
         for index, path in enumerate(paths):
             path.write_bytes(f"corrupt copy {index}".encode())

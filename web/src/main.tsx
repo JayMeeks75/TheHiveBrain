@@ -3,10 +3,18 @@ import { createRoot } from 'react-dom/client'
 import './style.css'
 import { dropped } from './uploads'
 import type { Upload } from './uploads'
+import { CollectionCenter } from './collection'
+import type { Scan } from './collection'
+import { Recovery, Search, Settings, System } from './operations'
+import type { Host } from './operations'
 
-type Resource = {id: number; name: string; category: string; classifier: string; status: string; created: string; attempts: number; body?: string}
+type Label = {category: string; subcategory: string; confidence: number | null; origin: string}
+type Resource = {id: number; name: string; category: string; classifier: string; status: string; created: string; attempts: number; body?: string;
+  provenance?: {source: string; path: string}[]; classifications?: Label[]; tags?: string[]}
 type Activity = {id: number; resource_id: number | null; created: string; message: string}
-type Summary = {statuses: Record<string, number>; categories: Record<string, number>; events: Activity[]}
+type Summary = {statuses: Record<string, number>; categories: Record<string, number>; events: Activity[]; scans: Scan[];
+  system: Host; workers: Record<string, {stage: string; updated_at: number}>; resource_bytes: Record<string, number>;
+  embedding_jobs: {model: string; digest: string; status: string; count: number}[]}
 type Intake = {name: string; duplicate?: boolean; error?: string}
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -19,12 +27,18 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 const timestamp = (value: string) => new Date(value.replace(' ', 'T') + 'Z').toLocaleString()
-const initial: Summary = {statuses: {}, categories: {}, events: []}
+const initial: Summary = {statuses: {}, categories: {}, events: [], scans: [], system: {}, workers: {}, resource_bytes: {}, embedding_jobs: []}
+const views = {
+  command: 'Command Center', feed: 'Feed HIVE', library: 'Resource Explorer', search: 'Knowledge Search',
+  operations: 'Live Operations', collection: 'Collection Center', sources: 'Source Manager',
+  inspector: 'Resource Inspector', agents: 'Agent Control', coding: 'Coding Workspace', system: 'System Monitor',
+  activity: 'Logs and Audit', recovery: 'Protection and Recovery', reports: 'Reports', settings: 'Settings',
+}
 
 function App() {
   const [summary, setSummary] = useState(initial)
   const [connected, setConnected] = useState(false)
-  const [view, setView] = useState<'library' | 'activity'>('library')
+  const [view, setView] = useState<keyof typeof views>('command')
   const [resources, setResources] = useState<Resource[]>([])
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
@@ -36,6 +50,9 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [selected, setSelected] = useState<Resource | null>(null)
+  const [related, setRelated] = useState<{resource_id: number; name: string}[]>([])
+  const [organizing, setOrganizing] = useState(false)
+  const [taxonomy, setTaxonomy] = useState<string[]>([])
   const revision = summary.events[0]?.id
 
   useEffect(() => {
@@ -43,12 +60,25 @@ function App() {
     stream.onopen = () => setConnected(true)
     stream.onerror = () => setConnected(false)
     stream.onmessage = event => setSummary(JSON.parse(event.data))
-    const refresh = () => request<Summary>('/api/summary').then(setSummary).catch(() => {})
+    let recovering = false
+    const refresh = async () => {
+      if (recovering) return
+      recovering = true
+      try { setSummary(await request<Summary>('/api/summary', {signal: AbortSignal.timeout(4500)})) }
+      catch { /* EventSource reconnects independently. */ }
+      finally { recovering = false }
+    }
     void refresh()
     const timer = window.setInterval(() => {
       if (stream.readyState !== EventSource.OPEN) void refresh()
     }, 3000)
     return () => { stream.close(); clearInterval(timer) }
+  }, [])
+
+  useEffect(() => {
+    request<{name: string; parent: string}[]>('/api/taxonomy')
+      .then(items => setTaxonomy(items.filter(item => !item.parent).map(item => item.name)))
+      .catch(error => setNotice(String(error)))
   }, [])
 
   useEffect(() => {
@@ -89,12 +119,39 @@ function App() {
     }
   }
 
-  async function open(resource: Resource) {
+  async function open(resource: Pick<Resource, 'id'>) {
     try {
       setSelected(await request<Resource>('/api/resources/' + resource.id))
+      setRelated([])
+      setOrganizing(false)
     } catch (error) {
       setNotice((error as Error).message)
     }
+  }
+
+  async function organize(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!selected) return
+    const data = new FormData(event.currentTarget)
+    const labels = String(data.get('labels')).split(/\r?\n/).filter(line => line.trim()).map(line => {
+      const [category, subcategory = ''] = line.split('/')
+      return {category: category.trim(), subcategory: subcategory.trim()}
+    })
+    try {
+      setSelected(await request<Resource>('/api/resources/' + selected.id + '/organization', {
+        method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({labels, tags: String(data.get('tags')).split(',')}),
+      }))
+      setOrganizing(false)
+    } catch (error) { setNotice(String(error)) }
+  }
+
+  async function controlIngestion(action: string) {
+    if (!selected) return
+    try {
+      await request('/api/resources/' + selected.id + '/' + action, {method: 'POST'})
+      setSelected(await request<Resource>('/api/resources/' + selected.id))
+    } catch (error) { setNotice(String(error)) }
   }
 
   async function retry(id: number) {
@@ -113,14 +170,15 @@ function App() {
       <aside>
         <div className="brand"><span aria-hidden="true">⬢</span> HIVE</div>
         <nav aria-label="Workspace">
-          <button className={view === 'library' ? 'on' : ''} onClick={() => setView('library')}>▤ <span>Library</span></button>
-          <button className={view === 'activity' ? 'on' : ''} onClick={() => setView('activity')}>≋ <span>Activity log</span></button>
+          {Object.entries(views).map(([key, label]) => <button key={key} type="button"
+            className={view === key ? 'on' : ''} aria-current={view === key ? 'page' : undefined}
+            onClick={() => setView(key as keyof typeof views)}>{label}</button>)}
         </nav>
         <div className="connection"><i className={connected ? 'live' : ''} />{connected ? 'Live updates' : 'Reconnecting'}</div>
       </aside>
       <main>
         <header>
-          <div><p className="eyebrow">YOUR WORKSPACE</p><h1>{view === 'library' ? 'Resource library' : 'Activity log'}</h1></div>
+          <div><h1>{views[view]}</h1></div>
           <button className="primary" onClick={() => setAdding(true)}>＋ Add resources</button>
         </header>
         <section className="metrics" aria-label="Library totals">
@@ -129,18 +187,43 @@ function App() {
           )}
         </section>
         {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
-        {view === 'library' ? (
+        {['collection', 'sources'].includes(view) && <CollectionCenter scans={summary.scans} request={request}
+          refresh={async () => setSummary(await request<Summary>('/api/summary'))} />}
+        {view === 'search' && <Search request={request} open={id => void open({id})} />}
+        {['command', 'system', 'operations'].includes(view) && <System host={summary.system} workers={summary.workers} />}
+        {['command', 'operations', 'reports'].includes(view) && <section className="panel workspace-panel">
+          <h2>Indexing and collection</h2>
+          <p>{active} resources waiting or processing · {(summary.resource_bytes.ready ?? 0).toLocaleString()} indexed bytes</p>
+          <p>{summary.scans.reduce((sum, scan) => sum + scan.processed, 0)} items processed · {
+            summary.scans.reduce((sum, scan) => sum + scan.duplicates, 0)} duplicate receipts in displayed collection history</p>
+          <ul>{summary.embedding_jobs.map(item => <li key={item.model + item.digest + item.status}>
+            {item.model} · {item.digest.slice(0, 12)} · {item.status} · {item.count} chunks
+          </li>)}</ul>
+          {view === 'reports' && <ul>{Object.entries(summary.categories).map(([name, count]) =>
+            <li key={name}>{name} · {count}</li>)}</ul>}
+        </section>}
+        {view === 'recovery' && <Recovery host={summary.system} request={request} />}
+        {view === 'settings' && <Settings request={request} />}
+        {view === 'feed' && <section className="panel workspace-panel"><h2>Choose an intake method</h2>
+          <div className="tabs"><button onClick={() => setAdding(true)}>Upload files or paste text</button>
+            <button onClick={() => setView('collection')}>Collect from a source</button></div></section>}
+        {view === 'agents' && <section className="panel workspace-panel"><h2>Retrieval API</h2>
+          <p>Agent execution is unavailable. Coding agents can call the local retrieval API.</p><a href="/docs">API documentation</a></section>}
+        {view === 'coding' && <section className="panel workspace-panel"><h2>Workspace status</h2>
+          <p>Editing and running code in HIVE is unavailable.</p></section>}
+        {['library', 'inspector'].includes(view) && (
           <section className="panel" aria-label="Resources">
             <div className="filters">
               <input type="search" aria-label="Search resources" placeholder="Search names and contents…" value={search}
                 onChange={event => { setSearch(event.target.value); setOffset(0) }} />
               <select aria-label="Filter by category" value={category} onChange={event => { setCategory(event.target.value); setOffset(0) }}>
                 <option value="">All categories</option>
-                {Object.entries(summary.categories).map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}
+                {[...new Set([...taxonomy, ...Object.keys(summary.categories)])].map(name =>
+                  <option key={name} value={name}>{name} ({summary.categories[name] ?? 0})</option>)}
               </select>
               <select aria-label="Filter by status" value={status} onChange={event => { setStatus(event.target.value); setOffset(0) }}>
                 <option value="">All statuses</option>
-                {['queued', 'processing', 'ready', 'failed'].map(value => <option key={value} value={value}>{value}</option>)}
+                {['queued', 'processing', 'paused', 'cancelled', 'ready', 'failed'].map(value => <option key={value} value={value}>{value}</option>)}
               </select>
             </div>
             {resources.length ? (
@@ -161,7 +244,8 @@ function App() {
               <button disabled={resources.length < 50} onClick={() => setOffset(offset + 50)}>Next</button>
             </footer>}
           </section>
-        ) : (
+        )}
+        {view === 'activity' && (
           <section className="panel" aria-label="Recent activity">
             {summary.events.length ? <ul className="activity">{summary.events.map(event =>
               <li key={event.id}><div>{event.message}{event.resource_id && <small>Resource #{event.resource_id}</small>}</div>
@@ -210,6 +294,32 @@ function App() {
       {selected && <dialog open aria-modal="true" aria-labelledby="detail-title" onKeyDown={event => { if (event.key === 'Escape') setSelected(null) }}>
         <div className="dialog-header"><h2 id="detail-title">{selected.name}</h2><button aria-label="Close" onClick={() => setSelected(null)}>×</button></div>
         <p>{[selected.status, selected.category, selected.classifier].filter(Boolean).join(' · ')}</p>
+        {['queued', 'processing', 'paused', 'failed'].includes(selected.status) && <div className="tabs">
+          {({queued: ['pause', 'cancel'], processing: ['pause', 'cancel'], paused: ['resume', 'cancel'], failed: ['retry']} as Record<string, string[]>)[selected.status]?.map(action =>
+            <button key={action} onClick={() => void controlIngestion(action)}>{action}</button>)}
+        </div>}
+        {!!selected.classifications?.length && <ul>{selected.classifications.map(label =>
+          <li key={label.category + label.subcategory}>{label.category}{label.subcategory && ' / ' + label.subcategory}
+            {label.confidence !== null && ' · ' + Math.round(label.confidence * 100) + '%'}</li>)}</ul>}
+        {!!selected.tags?.length && <p>{selected.tags.join(', ')}</p>}
+        {!!selected.provenance?.length && <ul>{selected.provenance.map(item =>
+          <li key={item.source + ':' + item.path}>{item.source} · {item.path}</li>)}</ul>}
+        {selected.status === 'ready' && <div className="tabs">
+          <button onClick={() => setOrganizing(!organizing)}>{organizing ? 'Close editor' : 'Edit classification'}</button>
+          <button onClick={() => void request<{hits: typeof related}>('/api/resources/' + selected.id + '/related')
+            .then(result => { setRelated(result.hits); if (!result.hits.length) setNotice('No related resources found.') })
+            .catch(error => setNotice(String(error)))}>Find related resources</button>
+        </div>}
+        {!!related.length && <ul>{related.map(item => <li key={item.resource_id}>
+          <button className="link" onClick={() => void open({id: item.resource_id})}>{item.name}</button>
+        </li>)}</ul>}
+        {organizing && <form onSubmit={organize}>
+          <label>Categories and optional subcategories, one per line using a slash
+            <textarea name="labels" required rows={4} defaultValue={selected.classifications?.map(label =>
+              [label.category, label.subcategory].filter(Boolean).join(' / ')).join('\n')} /></label>
+          <label>Tags, separated by commas<input name="tags" defaultValue={selected.tags?.join(', ')} /></label>
+          <button className="primary">Save classification</button>
+        </form>}
         {selected.body ? <pre>{selected.body}</pre> : <p>No indexed text is available for this resource.</p>}
       </dialog>}
       {(adding || selected) && <div className="overlay" aria-hidden="true" onClick={() => {
