@@ -6,23 +6,36 @@ from pathlib import Path
 import re
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel, Field
+from zipfile import BadZipFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from storage import IntakeError, Library, LIMIT
+from storage import IntakeError, Library
+from recovery import maintenance_lock
+from sources import Sources, archive_members
 
 
 ROOT = Path(__file__).resolve().parent
 
 
+class SourceInput(BaseModel):
+    kind: str
+    location: str = Field(min_length=1, max_length=4000)
+    watched: bool = False
+
+
 def create_app(root=None, classifier=None, run_worker=True):
-    library = Library(Path(root).resolve() if root else ROOT / "data", classifier)
+    library = Library(Path(root or os.getenv("HIVE_DATA_DIR", ROOT / "data")).resolve(), classifier)
+    sources = Sources(library)
 
     async def worker(stop):
         while not stop.is_set():
             try:
                 await asyncio.to_thread(library.retry_interrupted, "Worker recovered an unfinished status update")
                 if await asyncio.to_thread(library.process_one):
+                    continue
+                if await asyncio.to_thread(sources.tick):
                     continue
             except Exception:
                 library.log.exception("Worker error. Processing will resume automatically.")
@@ -35,7 +48,7 @@ def create_app(root=None, classifier=None, run_worker=True):
     async def lifespan(app):
         # Windows and POSIX release this lock when the process exits unexpectedly.
         library.root.mkdir(parents=True, exist_ok=True)
-        with (library.root / "worker.lock").open("a+b") as lock:
+        with maintenance_lock(library.root), (library.root / "worker.lock").open("a+b") as lock:
             lock.seek(0)
             if os.name == "nt":
                 import msvcrt
@@ -44,6 +57,7 @@ def create_app(root=None, classifier=None, run_worker=True):
                 import fcntl
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             library.initialize()
+            sources.initialize()
             stop = asyncio.Event()
             task = asyncio.create_task(worker(stop)) if run_worker else None
             try:
@@ -58,6 +72,43 @@ def create_app(root=None, classifier=None, run_worker=True):
 
     app = FastAPI(title="HIVE", lifespan=lifespan)
     app.state.library = library
+    app.state.sources = sources
+
+    @app.exception_handler(IntakeError)
+    async def intake_error(request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+
+    @app.get("/api/sources")
+    def list_sources():
+        return sources.list()
+
+    @app.post("/api/sources", status_code=202)
+    def add_sources(items: list[SourceInput]):
+        if not items or len(items) > 50:
+            raise HTTPException(400, "Provide one to 50 source locations")
+        results = []
+        for item in items:
+            try:
+                results.append({"location": item.location, **sources.add(**item.model_dump())})
+            except (IntakeError, OSError, ValueError) as exc:
+                results.append({"location": item.location, "error": str(exc)})
+        return results
+
+    @app.patch("/api/sources/{source_id}/watch")
+    def watch_source(source_id: int, enabled: bool):
+        with library.connect() as db:
+            if not db.execute("UPDATE sources SET watched=?,next_scan=0 WHERE id=? AND kind='folder'",
+                              (enabled, source_id)).rowcount:
+                raise HTTPException(404, "Folder source not found")
+        return {"watched": enabled}
+
+    @app.get("/api/scans")
+    def list_scans():
+        return sources.scans()
+
+    @app.post("/api/scans/{scan_id}/{action}")
+    def control_scan(scan_id: int, action: str):
+        return sources.control(scan_id, action)
 
     @app.middleware("http")
     async def local_requests(request, call_next):
@@ -78,12 +129,34 @@ def create_app(root=None, classifier=None, run_worker=True):
     @app.post("/api/resources", status_code=202)
     async def intake(files: list[UploadFile] = File()):
         results = []
+        if len(files) > library.limits["items"]:
+            raise HTTPException(413, "Upload has too many files")
+        total = 0
         for file in files:
-            name = (file.filename or "resource").replace("\\", "/").split("/")[-1][:255]
+            path = (file.filename or "resource").replace("\\", "/")[:4000]
+            name = path.split("/")[-1][:255]
             try:
-                payload = await file.read(LIMIT + 1)
-                results.append({"name": name, **await asyncio.to_thread(library.submit, name, payload)})
-            except IntakeError as exc:
+                remaining = max(0, library.limits["total"] - total)
+                payload = await file.read(min(remaining, library.limits["file"]) + 1)
+                total += len(payload)
+                if total > library.limits["total"] or len(payload) > library.limits["file"]:
+                    raise IntakeError(413, "Upload exceeds byte limit")
+                if Path(name).suffix.lower() == ".zip":
+                    def ingest_archive():
+                        members = list(archive_members(payload, {**library.limits, "total": remaining}))
+                        entries = []
+                        for member, content in members:
+                            try:
+                                entries.append({"name": member, **library.submit(Path(member).name, content, path, member)})
+                            except IntakeError as exc:
+                                entries.append({"name": member, "error": str(exc)})
+                        return entries, sum(len(content) for _, content in members)
+                    entries, expanded = await asyncio.to_thread(ingest_archive)
+                    total += expanded - len(payload)
+                    results.extend(entries)
+                else:
+                    results.append({"name": name, **await asyncio.to_thread(library.submit, name, payload, "upload", path)})
+            except (IntakeError, BadZipFile, NotImplementedError) as exc:
                 results.append({"name": name, "error": str(exc)})
             finally:
                 await file.close()
@@ -95,7 +168,7 @@ def create_app(root=None, classifier=None, run_worker=True):
         if not title or not body.strip():
             raise HTTPException(400, "Enter a title and some text.")
         try:
-            return library.submit(title[:245] + ".txt", body.encode())
+            return library.submit(title[:245] + ".txt", body.encode(), "note")
         except IntakeError as exc:
             raise HTTPException(exc.status, str(exc)) from exc
 
@@ -129,9 +202,12 @@ def create_app(root=None, classifier=None, run_worker=True):
         with library.connect() as db:
             row = db.execute("SELECT id,name,body,category,status,classifier FROM resources WHERE id=?",
                              (resource_id,)).fetchone()
-        if row is None:
-            raise HTTPException(404, "Resource not found")
-        return dict(row)
+            if row is None:
+                raise HTTPException(404, "Resource not found")
+            provenance = [dict(item) for item in db.execute(
+                "SELECT source,path,discovered,media_type FROM provenance WHERE resource_id=?", (resource_id,)
+            )]
+        return {**dict(row), "provenance": provenance}
 
     @app.post("/api/resources/{resource_id}/retry", status_code=202)
     def retry(resource_id: int):

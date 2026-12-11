@@ -20,7 +20,9 @@ class IntakeError(ValueError):
 
 
 LIMIT = 20 * 1024 * 1024
-FORMATS = {".txt", ".md", ".csv", ".json", ".html", ".htm", ".pdf", ".log", ".rst"}
+FORMATS = {".txt", ".md", ".csv", ".json", ".html", ".htm", ".pdf", ".log", ".rst",
+           ".py", ".js", ".jsx", ".ts", ".tsx", ".cs", ".java", ".go", ".rs",
+           ".sql", ".yaml", ".yml", ".toml", ".xml", ".css", ".sh", ".ps1", ".cmd"}
 CATEGORIES = {
     "Technology": ("software", "code", "python", "database", "api", "computer"),
     "Research": ("study", "methodology", "experiment", "journal", "hypothesis"),
@@ -41,6 +43,11 @@ CREATE TABLE IF NOT EXISTS events (
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(name, body, category);
+CREATE TABLE IF NOT EXISTS provenance (
+    resource_id INTEGER NOT NULL REFERENCES resources(id), source TEXT NOT NULL, path TEXT NOT NULL,
+    discovered TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, media_type TEXT NOT NULL,
+    PRIMARY KEY(resource_id, source, path)
+);
 """
 
 
@@ -49,6 +56,11 @@ class Library:
         self.root = root
         self.db = root / "hive.sqlite3"
         self.classifier = classifier or categorize
+        self.limits = {
+            "file": max(1, int(os.getenv("HIVE_MAX_FILE_BYTES", LIMIT))),
+            "total": max(1, int(os.getenv("HIVE_MAX_BATCH_BYTES", 256 * 1024 * 1024))),
+            "items": max(1, int(os.getenv("HIVE_MAX_BATCH_ITEMS", 1000))),
+        }
         self.log = logging.Logger("hive.library")
         self.log.setLevel(logging.INFO)
 
@@ -137,11 +149,17 @@ class Library:
         db.execute("INSERT INTO events(resource_id,message) VALUES(?,?)", (resource_id, message))
         self.log.info("resource=%s %s", resource_id, message)
 
-    def submit(self, name, payload):
-        if not payload or len(payload) > LIMIT:
-            raise IntakeError(400, "Provide a nonempty resource up to 20 MiB.")
-        if Path(name).suffix.lower() not in FORMATS:
+    def submit(self, name, payload, source="upload", path=None):
+        if not payload or len(payload) > self.limits["file"]:
+            raise IntakeError(400, f"Provide a nonempty resource up to {self.limits['file']} bytes.")
+        suffix = Path(name).suffix.lower()
+        if suffix not in FORMATS:
             raise IntakeError(415, f"Unsupported file type: {Path(name).suffix or 'none'}")
+        if suffix == ".pdf" and not payload.startswith(b"%PDF-"):
+            raise IntakeError(415, "PDF signature is missing")
+        media_type = "application/pdf" if suffix == ".pdf" else (
+            "text/html" if suffix in {".html", ".htm"} else "text/plain"
+        )
         digest = hashlib.sha256(payload).hexdigest()
         with self.connect() as db:
             row = db.execute(
@@ -150,8 +168,12 @@ class Library:
             ).fetchone()
             if not row:
                 existing = db.execute("SELECT id FROM resources WHERE digest=?", (digest,)).fetchone()
+                db.execute("INSERT OR IGNORE INTO provenance(resource_id,source,path,media_type) VALUES(?,?,?,?)",
+                           (existing["id"], source, path or name, media_type))
                 return {"id": existing["id"], "duplicate": True}
             resource_id = row["id"]
+            db.execute("INSERT INTO provenance(resource_id,source,path,media_type) VALUES(?,?,?,?)",
+                       (resource_id, source, path or name, media_type))
             self.event(db, resource_id, f"Queued {name}")
         self.safeguard()
         return {"id": resource_id, "duplicate": False}

@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import { dropped } from './uploads'
+import type { Upload } from './uploads'
 
 type Resource = {id: number; name: string; category: string; classifier: string; status: string; created: string; attempts: number; body?: string}
 type Activity = {id: number; resource_id: number | null; created: string; message: string}
@@ -30,6 +32,7 @@ function App() {
   const [offset, setOffset] = useState(0)
   const [mode, setMode] = useState<'files' | 'note'>('files')
   const [adding, setAdding] = useState(false)
+  const [uploads, setUploads] = useState<Upload[]>([])
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [selected, setSelected] = useState<Resource | null>(null)
@@ -67,7 +70,10 @@ function App() {
     try {
       const body = new FormData(event.currentTarget)
       if (mode === 'files') {
+        if (!uploads.length) throw new Error('Choose or drop at least one file.')
+        for (const {file, path} of uploads) body.append('files', file, path)
         const results = await request<Intake[]>('/api/resources', {method: 'POST', body})
+        setUploads([])
         setNotice(results.map(result => result.name + ' — ' +
           (result.error || (result.duplicate ? 'Already in library' : 'Queued'))).join('\n'))
       } else {
@@ -171,8 +177,30 @@ function App() {
           <button disabled={busy} className={mode === 'note' ? 'on' : ''} onClick={() => setMode('note')}>Paste text</button>
         </div>
         <form onSubmit={add}>
-          {mode === 'files' ? <label>Choose files<input required multiple type="file" name="files" accept=".txt,.md,.csv,.json,.html,.htm,.pdf,.log,.rst" />
-            <small>Text, Markdown, CSV, JSON, HTML and text-based PDF. Up to 20 MiB per file.</small></label>
+          {mode === 'files' ? <div className="drop-zone" onDragOver={event => event.preventDefault()}
+            onDrop={event => {
+              event.preventDefault()
+              if (busy) return
+              setBusy(true)
+              void dropped(event.dataTransfer).then(items => setUploads(current => [...current, ...items]))
+                .catch(error => setNotice(String(error))).finally(() => setBusy(false))
+            }}>
+            <label>Choose files<input multiple type="file" disabled={busy}
+              onChange={event => {
+                const items = Array.from(event.currentTarget.files ?? [], file => ({file, path: file.name}))
+                setUploads(current => [...current, ...items])
+                event.currentTarget.value = ''
+              }} /></label>
+            <label>Choose a folder<input multiple type="file" disabled={busy}
+              ref={input => { input?.setAttribute('webkitdirectory', '') }}
+              onChange={event => {
+                const items = Array.from(event.currentTarget.files ?? [], file => ({file, path: file.webkitRelativePath}))
+                setUploads(current => [...current, ...items])
+                event.currentTarget.value = ''
+              }} /></label>
+            <p>Drop files or folders here. {uploads.length} selected.</p>
+            {!!uploads.length && <button type="button" disabled={busy} onClick={() => setUploads([])}>Clear selection</button>}
+          </div>
             : <><label>Title<input required name="title" maxLength={245} /></label>
               <label>Text<textarea required name="body" rows={8} /></label></>}
           {notice && <p role="status">{notice}</p>}
