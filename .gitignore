@@ -1,0 +1,8 @@
+/.venv/
+/.uv-cache/
+/.npm-cache/
+/.pytest_cache/
+__pycache__/
+/data/
+/web/dist/
+/web/node_modules/
