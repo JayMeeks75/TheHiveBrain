@@ -137,6 +137,8 @@ class Sources:
                 config = adapter_config(kind, location)
             except (OSError, SyntaxError, ValueError, TypeError, KeyError) as exc:
                 raise IntakeError(400, f"Invalid or unavailable scraper catalog: {exc}") from exc
+            if kind == "xs-gallery-live" and not config["entries"]:
+                raise IntakeError(400, "Enter the live gallery address to collect")
         elif kind in {"folder", "git", *OUTPUT_PATTERNS}:
             path = Path(location).absolute()
             if not path.is_dir() or any(is_link(part) for part in (path, *path.parents)):
@@ -268,6 +270,7 @@ class Sources:
             settings = db.execute("SELECT config FROM source_settings WHERE source_id=?", (source["id"],)).fetchone()
             config = json.loads(settings[0]) if settings else {}
             known_total = (len(config["entries"]) if source["kind"] in {"xs-docs", "xs-books"}
+                           or (source["kind"] == "xs-knowledge" and not any(e.get("depth") for e in config["entries"]))
                            else 1 if source["kind"] == "website" else None)
             db.execute("""
                 INSERT INTO scan_timing(scan_id,started,discovered) VALUES(?,?,?)
@@ -277,6 +280,8 @@ class Sources:
             completed = dict(db.execute("SELECT path,size FROM scan_items WHERE scan_id=?", (scan["id"],)))
         try:
             total = sum(completed.values())
+            stored = len(completed)
+            budget_items, budget_bytes = config.get("max_items"), config.get("max_bytes")
             items = iter(self.items(scan["id"], source, config))
             for count in range(self.library.limits["items"] + 1):
                 with self.library.connect() as db:
@@ -294,11 +299,19 @@ class Sources:
                 key, name, mime, read = item
                 if key in completed:
                     continue
+                if budget_items and stored >= budget_items:
+                    with self.library.connect() as db:
+                        self.log(db, scan["id"], f"Job item budget of {budget_items} reached")
+                    break
                 size = 0
                 try:
                     data = read()
                     size = len(data)
                     total += size
+                    if budget_bytes and total > budget_bytes:
+                        with self.library.connect() as db:
+                            self.log(db, scan["id"], f"Job byte budget of {budget_bytes} reached", key)
+                        break
                     if total > self.library.limits["total"]:
                         raise ScanLimitError("Source exceeds byte limit")
                     detected = self.library.validate(name, data)
@@ -312,11 +325,13 @@ class Sources:
                         license_match = re.search(rb"SPDX-License-Identifier:\s*([A-Za-z0-9.+-]+)", data[:4096])
                         db.execute("""
                             INSERT INTO collection_outbox(scan_id,item_key,name,source,source_type,collector,
-                            version,digest,media_type,size,license,payload) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                            version,digest,media_type,size,license,payload,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
                         """, (scan["id"], key, name, key if key.startswith(("http://", "https://")) else source["location"],
                               source["kind"], source["kind"], config.get("version", "0.2"),
                               hashlib.sha256(data).hexdigest(), mime, size,
-                              license_match[1].decode("ascii") if license_match else None, data))
+                              license_match[1].decode("ascii") if license_match else None, data,
+                              "verifying" if config.get("verify") else "pending"))
+                        stored += 1
                     db.execute("INSERT INTO scan_items VALUES(?,?,?,?,?)",
                                (scan["id"], key, outcome, size, detail))
                     if detail:
@@ -338,7 +353,7 @@ class Sources:
         return True
 
     def items(self, scan, source, config):
-        if source["kind"] in LEGACY and source["kind"] not in OUTPUT_PATTERNS:
+        if (source["kind"] in LEGACY and source["kind"] not in OUTPUT_PATTERNS) or source["kind"] == "xs-knowledge":
             def cached(key):
                 with self.library.connect() as db:
                     row = db.execute("""

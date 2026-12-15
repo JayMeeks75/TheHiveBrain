@@ -6,6 +6,7 @@ import type { Upload } from './uploads'
 import { CollectionCenter } from './collection'
 import type { Scan } from './collection'
 import { Recovery, Search, Settings, System } from './operations'
+import { KnowledgeIntelligence } from './knowledge'
 import type { Host } from './operations'
 
 type Label = {category: string; subcategory: string; confidence: number | null; origin: string}
@@ -31,6 +32,7 @@ const initial: Summary = {statuses: {}, categories: {}, events: [], scans: [], s
 const views = {
   command: 'Command Center', feed: 'Feed HIVE', library: 'Resource Explorer', search: 'Knowledge Search',
   operations: 'Live Operations', collection: 'Collection Center', sources: 'Source Manager',
+  knowledge: 'Knowledge Intelligence',
   inspector: 'Resource Inspector', agents: 'Agent Control', coding: 'Coding Workspace', system: 'System Monitor',
   activity: 'Logs and Audit', recovery: 'Protection and Recovery', reports: 'Reports', settings: 'Settings',
 }
@@ -190,6 +192,7 @@ function App() {
         {['collection', 'sources'].includes(view) && <CollectionCenter scans={summary.scans} request={request}
           refresh={async () => setSummary(await request<Summary>('/api/summary'))} />}
         {view === 'search' && <Search request={request} open={id => void open({id})} />}
+        {view === 'knowledge' && <KnowledgeIntelligence request={request} />}
         {['command', 'system', 'operations'].includes(view) && <System host={summary.system} workers={summary.workers} />}
         {['command', 'operations', 'reports'].includes(view) && <section className="panel workspace-panel">
           <h2>Indexing and collection</h2>

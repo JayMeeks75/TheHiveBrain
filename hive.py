@@ -19,6 +19,8 @@ from sources import Sources, archive_members
 from scraper_adapters import registry
 from retrieval import Retrieval
 from monitor import Monitor, memory
+from knowledge import Knowledge
+from knowledge_api import router as knowledge_router
 
 
 ROOT = Path(__file__).resolve().parent
@@ -77,6 +79,7 @@ def create_app(root=None, classifier=None, run_worker=True):
     sources = Sources(library)
     retrieval = Retrieval(library)
     monitor = Monitor(library)
+    knowledge = Knowledge(library, sources)
 
     async def idle(stop, seconds=1):
         try:
@@ -117,9 +120,11 @@ def create_app(root=None, classifier=None, run_worker=True):
     async def collector(stop):
         while not stop.is_set():
             try:
-                if has_capacity():
+                if knowledge.blocked():
+                    heartbeat("collection", knowledge.blocked())
+                elif has_capacity():
                     heartbeat("collection", "Checking or collecting sources")
-                    if await asyncio.to_thread(sources.tick, stop.is_set):
+                    if await asyncio.to_thread(sources.tick, lambda: stop.is_set() or knowledge.blocked() is not None):
                         continue
                     heartbeat("collection", "Idle")
                 else:
@@ -127,6 +132,18 @@ def create_app(root=None, classifier=None, run_worker=True):
             except Exception:
                 library.log.exception("Collector error")
             await idle(stop)
+
+    async def intelligence(stop):
+        while not stop.is_set():
+            try:
+                heartbeat("knowledge", "Reconciling, verifying and dispatching")
+                if await asyncio.to_thread(knowledge.tick):
+                    await idle(stop, 0.2)
+                    continue
+                heartbeat("knowledge", knowledge.last_blocker or "Idle")
+            except Exception:
+                library.log.exception("Knowledge manager error")
+            await idle(stop, 2)
 
     async def telemetry(stop):
         while not stop.is_set():
@@ -155,8 +172,9 @@ def create_app(root=None, classifier=None, run_worker=True):
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             library.initialize()
             sources.initialize()
+            knowledge.initialize()
             stop = asyncio.Event()
-            tasks = [asyncio.create_task(loop(stop)) for loop in (worker, collector, telemetry, backups)] if run_worker else []
+            tasks = [asyncio.create_task(loop(stop)) for loop in (worker, collector, intelligence, telemetry, backups)] if run_worker else []
             try:
                 yield
             finally:
@@ -172,6 +190,8 @@ def create_app(root=None, classifier=None, run_worker=True):
     app.state.library = library
     app.state.sources = sources
     app.state.retrieval = retrieval
+    app.state.knowledge = knowledge
+    app.include_router(knowledge_router(knowledge))
 
     @app.get("/api/search")
     def search(q: str = Query(min_length=1,max_length=1500), mode: str = "hybrid",

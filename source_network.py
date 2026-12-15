@@ -17,7 +17,7 @@ _rate_lock = threading.Lock()
 _last_request = 0.0
 
 
-def public_get(url, limit, validate=None):
+def public_get(url, limit, validate=None, deadline_seconds=15, io_seconds=5):
     global _last_request
     for _ in range(5):
         if validate:
@@ -25,7 +25,7 @@ def public_get(url, limit, validate=None):
         with _rate_lock:
             sleep(max(0, 1 - (monotonic() - _last_request)))
             _last_request = monotonic()
-        deadline = monotonic() + 15
+        deadline = monotonic() + deadline_seconds
         parsed = urlsplit(url)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
             raise IntakeError(400, "Expected a public HTTP(S) URL")
@@ -38,7 +38,7 @@ def public_get(url, limit, validate=None):
         if not ips or any(not ip.is_global or ip.is_multicast or ip.is_reserved for ip in ips):
             raise IntakeError(400, "Website addresses must resolve to public IP addresses")
         ip = addresses[0][4][0]
-        timeout = max(0.1, min(5, deadline - monotonic()))
+        timeout = max(0.1, min(io_seconds, deadline - monotonic()))
         conn = http.client.HTTPConnection(parsed.hostname, port, timeout=timeout)
 
         def connect():

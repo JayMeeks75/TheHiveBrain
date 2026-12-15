@@ -1,0 +1,412 @@
+{
+  "version": "2026.12.11",
+  "description": "Master knowledge requirements for HIVE. URLs prefer official documentation and original repositories. License values are registry declarations; content-detected licenses take precedence when collected.",
+  "defaults": {"min_documents": 3, "min_authoritative": 1, "max_age_days": 120},
+  "subjects": [
+    {
+      "id": "python", "name": "Python", "priority": 5, "anchors": ["python"],
+      "sources": [
+        {"id": "python-docs", "title": "Python documentation", "url": "https://docs.python.org/3/", "kind": "official-docs", "license": "PSF-2.0", "prefixes": ["https://docs.python.org/"]},
+        {"id": "python-packaging", "title": "Python Packaging User Guide", "url": "https://packaging.python.org/en/latest/", "kind": "official-docs", "license": "CC-BY-SA-3.0", "prefixes": ["https://packaging.python.org/"]},
+        {"id": "cpython-repo", "title": "CPython repository", "url": "https://github.com/python/cpython", "kind": "repository", "license": "PSF-2.0", "prefixes": ["https://github.com/python/cpython", "https://raw.githubusercontent.com/python/cpython/"]}
+      ],
+      "subtopics": [
+        {"id": "language", "name": "Language reference", "keywords": ["data model", "expressions", "compound statements", "lexical analysis"], "documents": [
+          {"id": "python-reference", "title": "The Python Language Reference", "source": "python-docs", "urls": ["https://docs.python.org/3/reference/index.html", "https://docs.python.org/3/reference/datamodel.html"]}
+        ]},
+        {"id": "stdlib", "name": "Standard library", "keywords": ["standard library", "module", "built-in functions"], "documents": [
+          {"id": "python-library", "title": "The Python Standard Library", "source": "python-docs", "urls": ["https://docs.python.org/3/library/index.html"]},
+          {"id": "python-functions", "title": "Built-in functions", "source": "python-docs", "urls": ["https://docs.python.org/3/library/functions.html"]}
+        ]},
+        {"id": "asyncio", "name": "asyncio and concurrency", "keywords": ["asyncio", "coroutine", "event loop", "await"], "documents": [
+          {"id": "python-asyncio", "title": "asyncio reference", "source": "python-docs", "urls": ["https://docs.python.org/3/library/asyncio.html"]},
+          {"id": "python-asyncio-task", "title": "Coroutines and tasks", "source": "python-docs", "urls": ["https://docs.python.org/3/library/asyncio-task.html"]}
+        ]},
+        {"id": "typing", "name": "Typing", "keywords": ["type hints", "typing", "generic", "protocol"], "documents": [
+          {"id": "python-typing", "title": "typing module", "source": "python-docs", "urls": ["https://docs.python.org/3/library/typing.html"]}
+        ]},
+        {"id": "packaging", "name": "Packaging", "keywords": ["pyproject.toml", "wheel", "packaging", "distribution"], "documents": [
+          {"id": "python-packaging-guide", "title": "Python Packaging User Guide", "source": "python-packaging", "urls": ["https://packaging.python.org/en/latest/", "https://packaging.python.org/en/latest/guides/writing-pyproject-toml/"]}
+        ]},
+        {"id": "whatsnew", "name": "Release changes", "keywords": ["what's new", "deprecated", "removed", "changelog"], "max_age_days": 60, "documents": [
+          {"id": "python-whatsnew", "title": "What's New in Python", "source": "python-docs", "urls": ["https://docs.python.org/3/whatsnew/index.html"]}
+        ]}
+      ]
+    },
+    {
+      "id": "uv", "name": "uv", "priority": 4, "anchors": ["uv"],
+      "sources": [
+        {"id": "uv-docs", "title": "uv documentation", "url": "https://docs.astral.sh/uv/", "kind": "official-docs", "license": "MIT OR Apache-2.0", "prefixes": ["https://docs.astral.sh/uv/"]},
+        {"id": "uv-repo", "title": "astral-sh/uv repository", "url": "https://github.com/astral-sh/uv", "kind": "repository", "license": "MIT OR Apache-2.0", "prefixes": ["https://github.com/astral-sh/uv", "https://raw.githubusercontent.com/astral-sh/uv/"]}
+      ],
+      "subtopics": [
+        {"id": "overview", "name": "Overview and installation", "keywords": ["install", "package manager", "installation"], "max_age_days": 60, "documents": [
+          {"id": "uv-index", "title": "uv overview", "source": "uv-docs", "urls": ["https://docs.astral.sh/uv/", "https://raw.githubusercontent.com/astral-sh/uv/main/README.md"]}
+        ]},
+        {"id": "projects", "name": "Projects and lockfiles", "keywords": ["uv.lock", "uv sync", "pyproject.toml", "lockfile"], "max_age_days": 60, "documents": [
+          {"id": "uv-projects", "title": "Working on projects", "source": "uv-docs", "urls": ["https://docs.astral.sh/uv/guides/projects/"]}
+        ]},
+        {"id": "python-versions", "name": "Python version management", "keywords": ["python versions", "uv python install", "interpreter"], "max_age_days": 60, "documents": [
+          {"id": "uv-python-versions", "title": "Python versions", "source": "uv-docs", "urls": ["https://docs.astral.sh/uv/concepts/python-versions/"]}
+        ]},
+        {"id": "cli", "name": "Command reference", "keywords": ["uv run", "uv add", "command"], "max_age_days": 60, "documents": [
+          {"id": "uv-cli", "title": "uv CLI reference", "source": "uv-docs", "urls": ["https://docs.astral.sh/uv/reference/cli/"]}
+        ]}
+      ]
+    },
+    {
+      "id": "git", "name": "Git", "priority": 4, "anchors": ["git"],
+      "sources": [
+        {"id": "git-scm", "title": "Git reference and Pro Git", "url": "https://git-scm.com/docs", "kind": "official-docs", "license": "GPL-2.0", "prefixes": ["https://git-scm.com/"]},
+        {"id": "git-repo", "title": "git/git repository", "url": "https://github.com/git/git", "kind": "repository", "license": "GPL-2.0", "prefixes": ["https://github.com/git/git", "https://raw.githubusercontent.com/git/git/"]}
+      ],
+      "subtopics": [
+        {"id": "reference", "name": "Command reference", "keywords": ["git commit", "git branch", "repository", "working tree"], "documents": [
+          {"id": "git-reference", "title": "Git reference index", "source": "git-scm", "urls": ["https://git-scm.com/docs", "https://raw.githubusercontent.com/git/git/master/README.md"]}
+        ]},
+        {"id": "history", "name": "Rewriting history", "keywords": ["rebase", "cherry-pick", "reset", "reflog"], "documents": [
+          {"id": "git-rebase", "title": "git-rebase", "source": "git-scm", "urls": ["https://git-scm.com/docs/git-rebase"]},
+          {"id": "git-reset", "title": "git-reset", "source": "git-scm", "urls": ["https://git-scm.com/docs/git-reset"]}
+        ]},
+        {"id": "book", "name": "Pro Git book", "keywords": ["pro git", "branching", "merging", "remote"], "documents": [
+          {"id": "git-book", "title": "Pro Git, second edition", "source": "git-scm", "license": "CC-BY-NC-SA-3.0", "urls": ["https://git-scm.com/book/en/v2"]}
+        ]}
+      ]
+    },
+    {
+      "id": "powershell", "name": "PowerShell", "priority": 4, "anchors": ["powershell"],
+      "sources": [
+        {"id": "powershell-docs", "title": "PowerShell documentation", "url": "https://learn.microsoft.com/en-us/powershell/", "kind": "official-docs", "license": "CC-BY-4.0", "prefixes": ["https://learn.microsoft.com/en-us/powershell/"]},
+        {"id": "powershell-repo", "title": "PowerShell/PowerShell repository", "url": "https://github.com/PowerShell/PowerShell", "kind": "repository", "license": "MIT", "prefixes": ["https://github.com/PowerShell/PowerShell", "https://raw.githubusercontent.com/PowerShell/PowerShell/"]}
+      ],
+      "subtopics": [
+        {"id": "overview", "name": "Overview", "keywords": ["cmdlet", "pipeline", "scripting"], "documents": [
+          {"id": "powershell-overview", "title": "What is PowerShell?", "source": "powershell-docs", "urls": ["https://learn.microsoft.com/en-us/powershell/scripting/overview", "https://raw.githubusercontent.com/PowerShell/PowerShell/master/README.md"]}
+        ]},
+        {"id": "execution-policy", "name": "Execution policies", "keywords": ["execution policy", "executionpolicy", "signed scripts"], "documents": [
+          {"id": "powershell-execution-policies", "title": "about_Execution_Policies", "source": "powershell-docs", "urls": ["https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies"]}
+        ]},
+        {"id": "errors", "name": "Error handling", "keywords": ["try", "catch", "erroraction", "terminating error"], "documents": [
+          {"id": "powershell-try-catch", "title": "about_Try_Catch_Finally", "source": "powershell-docs", "urls": ["https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_try_catch_finally"]}
+        ]},
+        {"id": "scripts", "name": "Scripts", "keywords": ["script", "ps1", "param"], "documents": [
+          {"id": "powershell-scripts", "title": "about_Scripts", "source": "powershell-docs", "urls": ["https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_scripts"]}
+        ]}
+      ]
+    },
+    {
+      "id": "windows", "name": "Windows", "priority": 3, "anchors": ["windows"],
+      "sources": [
+        {"id": "windows-docs", "title": "Windows developer documentation", "url": "https://learn.microsoft.com/en-us/windows/", "kind": "official-docs", "license": "CC-BY-4.0", "prefixes": ["https://learn.microsoft.com/en-us/windows/", "https://learn.microsoft.com/en-us/windows-server/"]}
+      ],
+      "subtopics": [
+        {"id": "paths", "name": "Files and paths", "keywords": ["file name", "path", "reserved names", "max_path"], "documents": [
+          {"id": "windows-naming-files", "title": "Naming files, paths and namespaces", "source": "windows-docs", "urls": ["https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file"]},
+          {"id": "windows-max-path", "title": "Maximum path length limitation", "source": "windows-docs", "urls": ["https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation"]}
+        ]},
+        {"id": "commands", "name": "Windows commands", "keywords": ["command", "cmd", "command-line"], "documents": [
+          {"id": "windows-commands", "title": "Windows commands reference", "source": "windows-docs", "urls": ["https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/windows-commands"]}
+        ]},
+        {"id": "wsl", "name": "Windows Subsystem for Linux", "keywords": ["wsl", "linux distribution", "subsystem"], "documents": [
+          {"id": "windows-wsl", "title": "What is WSL?", "source": "windows-docs", "urls": ["https://learn.microsoft.com/en-us/windows/wsl/about"]}
+        ]}
+      ]
+    },
+    {
+      "id": "ollama", "name": "Ollama", "priority": 5, "anchors": ["ollama"],
+      "sources": [
+        {"id": "ollama-docs", "title": "Ollama documentation", "url": "https://docs.ollama.com/", "kind": "official-docs", "license": "MIT", "prefixes": ["https://docs.ollama.com/"]},
+        {"id": "ollama-repo", "title": "ollama/ollama repository", "url": "https://github.com/ollama/ollama", "kind": "repository", "license": "MIT", "prefixes": ["https://github.com/ollama/ollama", "https://raw.githubusercontent.com/ollama/ollama/"]}
+      ],
+      "subtopics": [
+        {"id": "overview", "name": "Overview and models", "keywords": ["model", "ollama run", "ollama pull"], "max_age_days": 60, "documents": [
+          {"id": "ollama-readme", "title": "Ollama README", "source": "ollama-repo", "urls": ["https://raw.githubusercontent.com/ollama/ollama/main/README.md", "https://docs.ollama.com/"]}
+        ]},
+        {"id": "api", "name": "REST API", "keywords": ["api/generate", "api/chat", "api/embed", "endpoint"], "max_age_days": 60, "documents": [
+          {"id": "ollama-api", "title": "Ollama API reference", "source": "ollama-repo", "urls": ["https://raw.githubusercontent.com/ollama/ollama/main/docs/api.md", "https://docs.ollama.com/api"]}
+        ]},
+        {"id": "modelfile", "name": "Modelfile", "keywords": ["modelfile", "parameter", "template", "system"], "max_age_days": 60, "documents": [
+          {"id": "ollama-modelfile", "title": "Modelfile reference", "source": "ollama-repo", "urls": ["https://raw.githubusercontent.com/ollama/ollama/main/docs/modelfile.md", "https://docs.ollama.com/modelfile"]}
+        ]}
+      ]
+    },
+    {
+      "id": "huggingface", "name": "Hugging Face", "priority": 4, "anchors": ["hugging face", "huggingface"],
+      "sources": [
+        {"id": "hf-docs", "title": "Hugging Face documentation", "url": "https://huggingface.co/docs", "kind": "official-docs", "license": "Apache-2.0", "prefixes": ["https://huggingface.co/docs/"]},
+        {"id": "hf-transformers-repo", "title": "huggingface/transformers repository", "url": "https://github.com/huggingface/transformers", "kind": "repository", "license": "Apache-2.0", "prefixes": ["https://github.com/huggingface/", "https://raw.githubusercontent.com/huggingface/"]}
+      ],
+      "subtopics": [
+        {"id": "hub", "name": "Hub", "keywords": ["hub", "repository", "model card"], "documents": [
+          {"id": "hf-hub", "title": "Hugging Face Hub documentation", "source": "hf-docs", "urls": ["https://huggingface.co/docs/hub/index"]},
+          {"id": "hf-model-cards", "title": "Model cards", "source": "hf-docs", "urls": ["https://huggingface.co/docs/hub/model-cards"]}
+        ]},
+        {"id": "transformers", "name": "Transformers", "keywords": ["transformers", "pipeline", "tokenizer", "pretrained"], "documents": [
+          {"id": "hf-transformers", "title": "Transformers documentation", "source": "hf-docs", "urls": ["https://huggingface.co/docs/transformers/index", "https://raw.githubusercontent.com/huggingface/transformers/main/README.md"]}
+        ]},
+        {"id": "hub-client", "name": "huggingface_hub client", "keywords": ["huggingface_hub", "download", "snapshot"], "documents": [
+          {"id": "hf-hub-client", "title": "huggingface_hub library", "source": "hf-docs", "urls": ["https://huggingface.co/docs/huggingface_hub/index"]}
+        ]}
+      ]
+    },
+    {
+      "id": "fastapi", "name": "FastAPI", "priority": 5, "anchors": ["fastapi"],
+      "sources": [
+        {"id": "fastapi-docs", "title": "FastAPI documentation", "url": "https://fastapi.tiangolo.com/", "kind": "official-docs", "license": "MIT", "prefixes": ["https://fastapi.tiangolo.com/"]},
+        {"id": "fastapi-repo", "title": "fastapi/fastapi repository", "url": "https://github.com/fastapi/fastapi", "kind": "repository", "license": "MIT", "prefixes": ["https://github.com/fastapi/fastapi", "https://raw.githubusercontent.com/fastapi/fastapi/"]}
+      ],
+      "subtopics": [
+        {"id": "tutorial", "name": "Tutorial", "keywords": ["path operation", "request body", "query parameters"], "documents": [
+          {"id": "fastapi-tutorial", "title": "Tutorial - User Guide", "source": "fastapi-docs", "urls": ["https://fastapi.tiangolo.com/tutorial/", "https://raw.githubusercontent.com/fastapi/fastapi/master/README.md"]}
+        ]},
+        {"id": "dependencies", "name": "Dependencies", "keywords": ["depends", "dependency injection", "dependencies"], "documents": [
+          {"id": "fastapi-dependencies", "title": "Dependencies", "source": "fastapi-docs", "urls": ["https://fastapi.tiangolo.com/tutorial/dependencies/"]}
+        ]},
+        {"id": "security", "name": "Security", "keywords": ["oauth2", "security", "authentication"], "documents": [
+          {"id": "fastapi-security", "title": "Security", "source": "fastapi-docs", "urls": ["https://fastapi.tiangolo.com/tutorial/security/"]}
+        ]},
+        {"id": "testing", "name": "Testing", "keywords": ["testclient", "testing", "pytest"], "documents": [
+          {"id": "fastapi-testing", "title": "Testing", "source": "fastapi-docs", "urls": ["https://fastapi.tiangolo.com/tutorial/testing/"]}
+        ]},
+        {"id": "lifespan", "name": "Lifespan and background work", "keywords": ["lifespan", "background tasks", "startup"], "documents": [
+          {"id": "fastapi-lifespan", "title": "Lifespan events", "source": "fastapi-docs", "urls": ["https://fastapi.tiangolo.com/advanced/events/"]}
+        ]}
+      ]
+    },
+    {
+      "id": "pydantic", "name": "Pydantic", "priority": 4, "anchors": ["pydantic"],
+      "sources": [
+        {"id": "pydantic-docs", "title": "Pydantic documentation", "url": "https://docs.pydantic.dev/latest/", "kind": "official-docs", "license": "MIT", "prefixes": ["https://docs.pydantic.dev/"]},
+        {"id": "pydantic-repo", "title": "pydantic/pydantic repository", "url": "https://github.com/pydantic/pydantic", "kind": "repository", "license": "MIT", "prefixes": ["https://github.com/pydantic/pydantic", "https://raw.githubusercontent.com/pydantic/pydantic/"]}
+      ],
+      "subtopics": [
+        {"id": "models", "name": "Models", "keywords": ["basemodel", "model_validate", "fields"], "documents": [
+          {"id": "pydantic-models", "title": "Models", "source": "pydantic-docs", "urls": ["https://docs.pydantic.dev/latest/concepts/models/", "https://raw.githubusercontent.com/pydantic/pydantic/main/README.md"]}
+        ]},
+        {"id": "validators", "name": "Validators", "keywords": ["field_validator", "model_validator", "validation"], "documents": [
+          {"id": "pydantic-validators", "title": "Validators", "source": "pydantic-docs", "urls": ["https://docs.pydantic.dev/latest/concepts/validators/"]}
+        ]},
+        {"id": "migration", "name": "Migration", "keywords": ["migration", "v1", "v2"], "documents": [
+          {"id": "pydantic-migration", "title": "Migration guide", "source": "pydantic-docs", "urls": ["https://docs.pydantic.dev/latest/migration/"]}
+        ]}
+      ]
+    },
+    {
+      "id": "sqlite", "name": "SQLite", "priority": 5, "anchors": ["sqlite"],
+      "sources": [
+        {"id": "sqlite-docs", "title": "SQLite documentation", "url": "https://www.sqlite.org/docs.html", "kind": "official-docs", "license": "public-domain", "prefixes": ["https://www.sqlite.org/", "https://sqlite.org/"]}
+      ],
+      "subtopics": [
+        {"id": "sql", "name": "SQL language", "keywords": ["select", "create table", "sql"], "documents": [
+          {"id": "sqlite-lang", "title": "SQL As Understood By SQLite", "source": "sqlite-docs", "urls": ["https://www.sqlite.org/lang.html"]}
+        ]},
+        {"id": "transactions", "name": "Transactions and WAL", "keywords": ["transaction", "write-ahead log", "wal", "begin immediate"], "documents": [
+          {"id": "sqlite-wal", "title": "Write-Ahead Logging", "source": "sqlite-docs", "urls": ["https://www.sqlite.org/wal.html"]},
+          {"id": "sqlite-transactions", "title": "Transactions", "source": "sqlite-docs", "urls": ["https://www.sqlite.org/lang_transaction.html"]}
+        ]},
+        {"id": "fts", "name": "Full-text search", "keywords": ["fts5", "full-text", "match", "bm25"], "documents": [
+          {"id": "sqlite-fts5", "title": "FTS5 extension", "source": "sqlite-docs", "urls": ["https://www.sqlite.org/fts5.html"]}
+        ]},
+        {"id": "operations", "name": "Pragmas and backup", "keywords": ["pragma", "integrity_check", "backup api"], "documents": [
+          {"id": "sqlite-pragma", "title": "PRAGMA statements", "source": "sqlite-docs", "urls": ["https://www.sqlite.org/pragma.html"]},
+          {"id": "sqlite-backup", "title": "Online backup API", "source": "sqlite-docs", "urls": ["https://www.sqlite.org/backup.html"]}
+        ]}
+      ]
+    },
+    {
+      "id": "react", "name": "React", "priority": 4, "anchors": ["react"],
+      "sources": [
+        {"id": "react-docs", "title": "React documentation", "url": "https://react.dev/", "kind": "official-docs", "license": "CC-BY-4.0", "prefixes": ["https://react.dev/"]},
+        {"id": "react-repo", "title": "facebook/react repository", "url": "https://github.com/facebook/react", "kind": "repository", "license": "MIT", "prefixes": ["https://github.com/facebook/react", "https://raw.githubusercontent.com/facebook/react/"]}
+      ],
+      "subtopics": [
+        {"id": "learn", "name": "Learning React", "keywords": ["component", "jsx", "props", "state"], "documents": [
+          {"id": "react-learn", "title": "Quick Start", "source": "react-docs", "urls": ["https://react.dev/learn", "https://raw.githubusercontent.com/facebook/react/main/README.md"]},
+          {"id": "react-thinking", "title": "Thinking in React", "source": "react-docs", "urls": ["https://react.dev/learn/thinking-in-react"]}
+        ]},
+        {"id": "hooks", "name": "Hooks", "keywords": ["usestate", "useeffect", "hook"], "documents": [
+          {"id": "react-hooks", "title": "Built-in React Hooks", "source": "react-docs", "urls": ["https://react.dev/reference/react/hooks"]},
+          {"id": "react-useeffect", "title": "useEffect", "source": "react-docs", "urls": ["https://react.dev/reference/react/useEffect"]}
+        ]}
+      ]
+    },
+    {
+      "id": "typescript", "name": "TypeScript", "priority": 4, "anchors": ["typescript"],
+      "sources": [
+        {"id": "typescript-docs", "title": "TypeScript documentation", "url": "https://www.typescriptlang.org/docs/", "kind": "official-docs", "license": "CC-BY-4.0", "prefixes": ["https://www.typescriptlang.org/"]},
+        {"id": "typescript-repo", "title": "microsoft/TypeScript repository", "url": "https://github.com/microsoft/TypeScript", "kind": "repository", "license": "Apache-2.0", "prefixes": ["https://github.com/microsoft/TypeScript", "https://raw.githubusercontent.com/microsoft/TypeScript/"]}
+      ],
+      "subtopics": [
+        {"id": "handbook", "name": "Handbook", "keywords": ["types", "interface", "type annotation"], "documents": [
+          {"id": "typescript-handbook", "title": "The TypeScript Handbook", "source": "typescript-docs", "urls": ["https://www.typescriptlang.org/docs/handbook/intro.html", "https://raw.githubusercontent.com/microsoft/TypeScript/main/README.md"]},
+          {"id": "typescript-everyday", "title": "Everyday types", "source": "typescript-docs", "urls": ["https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"]}
+        ]},
+        {"id": "narrowing", "name": "Narrowing", "keywords": ["narrowing", "type guard", "discriminated union"], "documents": [
+          {"id": "typescript-narrowing", "title": "Narrowing", "source": "typescript-docs", "urls": ["https://www.typescriptlang.org/docs/handbook/2/narrowing.html"]}
+        ]},
+        {"id": "tsconfig", "name": "Compiler configuration", "keywords": ["tsconfig", "compileroptions", "strict"], "documents": [
+          {"id": "typescript-tsconfig", "title": "TSConfig reference", "source": "typescript-docs", "urls": ["https://www.typescriptlang.org/tsconfig/"]}
+        ]}
+      ]
+    },
+    {
+      "id": "langchain", "name": "LangChain", "priority": 3, "anchors": ["langchain"],
+      "sources": [
+        {"id": "langchain-docs", "title": "LangChain documentation", "url": "https://docs.langchain.com/", "kind": "official-docs", "license": "MIT", "prefixes": ["https://docs.langchain.com/", "https://python.langchain.com/"]},
+        {"id": "langchain-repo", "title": "langchain-ai/langchain repository", "url": "https://github.com/langchain-ai/langchain", "kind": "repository", "license": "MIT", "prefixes": ["https://github.com/langchain-ai/langchain", "https://raw.githubusercontent.com/langchain-ai/langchain/"]}
+      ],
+      "subtopics": [
+        {"id": "overview", "name": "Overview", "keywords": ["chain", "llm", "chat model"], "max_age_days": 45, "documents": [
+          {"id": "langchain-overview", "title": "LangChain overview", "source": "langchain-docs", "urls": ["https://docs.langchain.com/oss/python/langchain/overview", "https://python.langchain.com/docs/introduction/", "https://raw.githubusercontent.com/langchain-ai/langchain/master/README.md"]}
+        ]},
+        {"id": "tools", "name": "Tools and agents", "keywords": ["tool", "agent", "tool calling"], "max_age_days": 45, "documents": [
+          {"id": "langchain-agents", "title": "LangChain agents", "source": "langchain-docs", "urls": ["https://docs.langchain.com/oss/python/langchain/agents"]}
+        ]}
+      ]
+    },
+    {
+      "id": "langgraph", "name": "LangGraph", "priority": 3, "anchors": ["langgraph"],
+      "sources": [
+        {"id": "langgraph-docs", "title": "LangGraph documentation", "url": "https://docs.langchain.com/oss/python/langgraph/overview", "kind": "official-docs", "license": "MIT", "prefixes": ["https://docs.langchain.com/oss/python/langgraph/", "https://langchain-ai.github.io/langgraph/"]},
+        {"id": "langgraph-repo", "title": "langchain-ai/langgraph repository", "url": "https://github.com/langchain-ai/langgraph", "kind": "repository", "license": "MIT", "prefixes": ["https://github.com/langchain-ai/langgraph", "https://raw.githubusercontent.com/langchain-ai/langgraph/"]}
+      ],
+      "subtopics": [
+        {"id": "overview", "name": "Overview", "keywords": ["graph", "state", "node", "edge"], "max_age_days": 45, "documents": [
+          {"id": "langgraph-overview", "title": "LangGraph overview", "source": "langgraph-docs", "urls": ["https://docs.langchain.com/oss/python/langgraph/overview", "https://langchain-ai.github.io/langgraph/", "https://raw.githubusercontent.com/langchain-ai/langgraph/main/README.md"]}
+        ]},
+        {"id": "persistence", "name": "Persistence and checkpoints", "keywords": ["checkpointer", "persistence", "thread", "memory"], "max_age_days": 45, "documents": [
+          {"id": "langgraph-persistence", "title": "Persistence", "source": "langgraph-docs", "urls": ["https://docs.langchain.com/oss/python/langgraph/persistence"]}
+        ]}
+      ]
+    },
+    {
+      "id": "crewai", "name": "CrewAI", "priority": 3, "anchors": ["crewai", "crew"],
+      "sources": [
+        {"id": "crewai-docs", "title": "CrewAI documentation", "url": "https://docs.crewai.com/", "kind": "official-docs", "license": "MIT", "prefixes": ["https://docs.crewai.com/"]},
+        {"id": "crewai-repo", "title": "crewAIInc/crewAI repository", "url": "https://github.com/crewAIInc/crewAI", "kind": "repository", "license": "MIT", "prefixes": ["https://github.com/crewAIInc/crewAI", "https://raw.githubusercontent.com/crewAIInc/crewAI/"]}
+      ],
+      "subtopics": [
+        {"id": "overview", "name": "Overview", "keywords": ["agents", "tasks", "crew", "flows"], "max_age_days": 45, "documents": [
+          {"id": "crewai-introduction", "title": "CrewAI introduction", "source": "crewai-docs", "urls": ["https://docs.crewai.com/", "https://raw.githubusercontent.com/crewAIInc/crewAI/main/README.md"]}
+        ]}
+      ]
+    },
+    {
+      "id": "mcp", "name": "Model Context Protocol", "priority": 5, "anchors": ["model context protocol", "mcp"],
+      "sources": [
+        {"id": "mcp-site", "title": "Model Context Protocol", "url": "https://modelcontextprotocol.io/", "kind": "official-docs", "license": "MIT", "prefixes": ["https://modelcontextprotocol.io/"]},
+        {"id": "mcp-repos", "title": "modelcontextprotocol repositories", "url": "https://github.com/modelcontextprotocol", "kind": "repository", "license": "MIT", "prefixes": ["https://github.com/modelcontextprotocol/", "https://raw.githubusercontent.com/modelcontextprotocol/"]}
+      ],
+      "subtopics": [
+        {"id": "overview", "name": "Concepts", "keywords": ["server", "client", "tools", "resources", "prompts"], "max_age_days": 60, "documents": [
+          {"id": "mcp-introduction", "title": "MCP introduction", "source": "mcp-site", "urls": ["https://modelcontextprotocol.io/docs/getting-started/intro", "https://modelcontextprotocol.io/introduction", "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/main/README.md"]}
+        ]},
+        {"id": "specification", "name": "Specification", "keywords": ["specification", "json-rpc", "transport", "capabilities"], "max_age_days": 60, "documents": [
+          {"id": "mcp-specification", "title": "MCP specification", "source": "mcp-site", "urls": ["https://modelcontextprotocol.io/specification/2025-06-18"]}
+        ]},
+        {"id": "python-sdk", "name": "Python SDK", "keywords": ["fastmcp", "python sdk", "mcp server"], "max_age_days": 60, "documents": [
+          {"id": "mcp-python-sdk", "title": "MCP Python SDK README", "source": "mcp-repos", "urls": ["https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/main/README.md"]}
+        ]}
+      ]
+    },
+    {
+      "id": "rag", "name": "Retrieval-augmented generation", "priority": 5, "anchors": ["retrieval", "rag"],
+      "sources": [
+        {"id": "rag-paper", "title": "Lewis et al. 2020 (arXiv)", "url": "https://arxiv.org/abs/2005.11401", "kind": "paper", "license": "arXiv-nonexclusive", "prefixes": ["https://arxiv.org/abs/2005.11401"]},
+        {"id": "rag-hf", "title": "Hugging Face RAG model documentation", "url": "https://huggingface.co/docs/transformers/model_doc/rag", "kind": "official-docs", "license": "Apache-2.0", "prefixes": ["https://huggingface.co/docs/transformers/model_doc/rag"]},
+        {"id": "rag-langchain", "title": "LangChain retrieval documentation", "url": "https://docs.langchain.com/", "kind": "official-docs", "license": "MIT", "prefixes": ["https://docs.langchain.com/oss/python/langchain/rag", "https://python.langchain.com/docs/tutorials/rag/"]}
+      ],
+      "subtopics": [
+        {"id": "foundations", "name": "Foundations", "keywords": ["retrieval-augmented generation", "dense retrieval", "knowledge-intensive"], "max_age_days": 365, "documents": [
+          {"id": "rag-original-paper", "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", "source": "rag-paper", "urls": ["https://arxiv.org/abs/2005.11401"]},
+          {"id": "rag-hf-model", "title": "RAG model documentation", "source": "rag-hf", "urls": ["https://huggingface.co/docs/transformers/model_doc/rag"]}
+        ]},
+        {"id": "practice", "name": "Building RAG systems", "keywords": ["vector store", "embedding", "chunk", "retriever"], "documents": [
+          {"id": "rag-langchain-tutorial", "title": "Build a RAG application", "source": "rag-langchain", "urls": ["https://docs.langchain.com/oss/python/langchain/rag", "https://python.langchain.com/docs/tutorials/rag/"]}
+        ]}
+      ]
+    },
+    {
+      "id": "agent-skills", "name": "Agent skills", "priority": 4, "anchors": ["skill", "skills"],
+      "sources": [
+        {"id": "claude-skills-docs", "title": "Anthropic Agent Skills documentation", "url": "https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview", "kind": "official-docs", "license": null, "prefixes": ["https://docs.claude.com/en/docs/agents-and-tools/agent-skills/", "https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/"]},
+        {"id": "anthropic-skills-repo", "title": "anthropics/skills repository", "url": "https://github.com/anthropics/skills", "kind": "repository", "license": "Apache-2.0", "prefixes": ["https://github.com/anthropics/skills", "https://raw.githubusercontent.com/anthropics/skills/"]},
+        {"id": "agentskills-spec", "title": "Agent Skills open specification", "url": "https://agentskills.io/", "kind": "specification", "license": null, "prefixes": ["https://agentskills.io/"]}
+      ],
+      "subtopics": [
+        {"id": "overview", "name": "Concepts", "keywords": ["skill.md", "progressive disclosure", "agent"], "max_age_days": 60, "documents": [
+          {"id": "agent-skills-overview", "title": "Agent Skills overview", "source": "claude-skills-docs", "urls": ["https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview", "https://raw.githubusercontent.com/anthropics/skills/main/README.md"]}
+        ]},
+        {"id": "specification", "name": "Specification", "keywords": ["frontmatter", "specification", "skill.md"], "max_age_days": 60, "documents": [
+          {"id": "agent-skills-spec", "title": "Agent Skills specification", "source": "agentskills-spec", "urls": ["https://agentskills.io/specification", "https://agentskills.io/"]}
+        ]}
+      ]
+    },
+    {
+      "id": "testing", "name": "Testing", "priority": 4, "anchors": ["test", "testing"],
+      "sources": [
+        {"id": "pytest-docs", "title": "pytest documentation", "url": "https://docs.pytest.org/en/stable/", "kind": "official-docs", "license": "MIT", "prefixes": ["https://docs.pytest.org/"]},
+        {"id": "python-unittest", "title": "Python unittest", "url": "https://docs.python.org/3/library/unittest.html", "kind": "official-docs", "license": "PSF-2.0", "prefixes": ["https://docs.python.org/3/library/unittest"]},
+        {"id": "node-test", "title": "Node.js test runner", "url": "https://nodejs.org/api/test.html", "kind": "official-docs", "license": "MIT", "prefixes": ["https://nodejs.org/api/"]}
+      ],
+      "subtopics": [
+        {"id": "pytest", "name": "pytest", "keywords": ["pytest", "assert", "fixture"], "documents": [
+          {"id": "pytest-getting-started", "title": "pytest getting started", "source": "pytest-docs", "urls": ["https://docs.pytest.org/en/stable/getting-started.html"]},
+          {"id": "pytest-fixtures", "title": "How to use fixtures", "source": "pytest-docs", "urls": ["https://docs.pytest.org/en/stable/how-to/fixtures.html"]},
+          {"id": "pytest-monkeypatch", "title": "How to monkeypatch", "source": "pytest-docs", "urls": ["https://docs.pytest.org/en/stable/how-to/monkeypatch.html"]}
+        ]},
+        {"id": "unittest", "name": "unittest and mocking", "keywords": ["unittest", "testcase", "mock"], "documents": [
+          {"id": "python-unittest-doc", "title": "unittest", "source": "python-unittest", "urls": ["https://docs.python.org/3/library/unittest.html"]},
+          {"id": "python-unittest-mock", "title": "unittest.mock", "source": "python-unittest", "urls": ["https://docs.python.org/3/library/unittest.mock.html"]}
+        ]},
+        {"id": "javascript", "name": "JavaScript testing", "keywords": ["node:test", "test runner", "describe"], "documents": [
+          {"id": "node-test-runner", "title": "Node.js test runner", "source": "node-test", "urls": ["https://nodejs.org/api/test.html"]}
+        ]}
+      ]
+    },
+    {
+      "id": "architecture", "name": "Software architecture", "priority": 3, "anchors": ["architecture"],
+      "sources": [
+        {"id": "azure-architecture", "title": "Azure Architecture Center", "url": "https://learn.microsoft.com/en-us/azure/architecture/", "kind": "official-docs", "license": "CC-BY-4.0", "prefixes": ["https://learn.microsoft.com/en-us/azure/architecture/"]},
+        {"id": "fowler-architecture", "title": "Martin Fowler: Software Architecture Guide", "url": "https://martinfowler.com/architecture/", "kind": "reference", "license": null, "prefixes": ["https://martinfowler.com/"]},
+        {"id": "twelve-factor", "title": "The Twelve-Factor App", "url": "https://12factor.net/", "kind": "reference", "license": "MIT", "prefixes": ["https://12factor.net/"]},
+        {"id": "c4-model", "title": "The C4 model", "url": "https://c4model.com/", "kind": "reference", "license": "CC-BY-4.0", "prefixes": ["https://c4model.com/"]}
+      ],
+      "subtopics": [
+        {"id": "principles", "name": "Principles", "keywords": ["coupling", "modularity", "design principles", "architecture style"], "max_age_days": 365, "documents": [
+          {"id": "fowler-guide", "title": "Software Architecture Guide", "source": "fowler-architecture", "urls": ["https://martinfowler.com/architecture/"]},
+          {"id": "azure-design-principles", "title": "Design principles for Azure applications", "source": "azure-architecture", "urls": ["https://learn.microsoft.com/en-us/azure/architecture/guide/design-principles/"]}
+        ]},
+        {"id": "operations", "name": "Service operability", "keywords": ["configuration", "backing services", "logs", "stateless"], "max_age_days": 365, "documents": [
+          {"id": "twelve-factor-app", "title": "The Twelve-Factor App", "source": "twelve-factor", "urls": ["https://12factor.net/"]}
+        ]},
+        {"id": "documentation", "name": "Architecture documentation", "keywords": ["c4", "container diagram", "context diagram"], "max_age_days": 365, "documents": [
+          {"id": "c4-model-home", "title": "The C4 model", "source": "c4-model", "urls": ["https://c4model.com/"]}
+        ]}
+      ]
+    },
+    {
+      "id": "secure-coding", "name": "Secure coding", "priority": 5, "anchors": ["security", "secure"],
+      "sources": [
+        {"id": "owasp-top10", "title": "OWASP Top 10", "url": "https://owasp.org/Top10/", "kind": "standard", "license": "CC-BY-SA-4.0", "prefixes": ["https://owasp.org/"]},
+        {"id": "owasp-cheatsheets", "title": "OWASP Cheat Sheet Series", "url": "https://cheatsheetseries.owasp.org/", "kind": "standard", "license": "CC-BY-SA-4.0", "prefixes": ["https://cheatsheetseries.owasp.org/"]},
+        {"id": "python-security", "title": "Python security considerations", "url": "https://docs.python.org/3/library/security_warnings.html", "kind": "official-docs", "license": "PSF-2.0", "prefixes": ["https://docs.python.org/3/library/security_warnings"]}
+      ],
+      "subtopics": [
+        {"id": "risks", "name": "Common risks", "keywords": ["injection", "broken access control", "vulnerability"], "max_age_days": 180, "documents": [
+          {"id": "owasp-top-ten", "title": "OWASP Top 10", "source": "owasp-top10", "urls": ["https://owasp.org/Top10/"]}
+        ]},
+        {"id": "input", "name": "Input validation and uploads", "keywords": ["input validation", "allowlist", "file upload"], "max_age_days": 180, "documents": [
+          {"id": "owasp-input-validation", "title": "Input Validation Cheat Sheet", "source": "owasp-cheatsheets", "urls": ["https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"]},
+          {"id": "owasp-file-upload", "title": "File Upload Cheat Sheet", "source": "owasp-cheatsheets", "urls": ["https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html"]}
+        ]},
+        {"id": "network", "name": "Server-side request forgery", "keywords": ["ssrf", "server-side request forgery", "allowlist"], "max_age_days": 180, "documents": [
+          {"id": "owasp-ssrf", "title": "SSRF Prevention Cheat Sheet", "source": "owasp-cheatsheets", "urls": ["https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"]}
+        ]},
+        {"id": "python", "name": "Python-specific security", "keywords": ["security considerations", "pickle", "subprocess"], "max_age_days": 180, "documents": [
+          {"id": "python-security-warnings", "title": "Security considerations", "source": "python-security", "urls": ["https://docs.python.org/3/library/security_warnings.html"]}
+        ]}
+      ]
+    }
+  ]
+}
